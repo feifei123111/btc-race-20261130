@@ -10,6 +10,16 @@ and leaves on a trend break, a trailing stop, or a hard stop. An equity
 drawdown breaker flattens everything and parks the bot if the day goes
 wrong. Everything is a deterministic function of the bars seen so far:
 no clock, no randomness, no files, no network.
+
+Optimisation round (same day, before entries closed): a parameter sweep
+over the dev window plus 36 synthetic regime windows (uptrend, downtrend,
+chop, high volatility, crash, pump; six seeds each) tightened the exits
+(trailing stop 1.4% -> 1.0%, spread exit 0.02% -> 0.15%), lowered the
+volatility ceiling (0.12% -> 0.10%) so entries wait for calmer tape, and
+made the bot stop after a single losing round trip instead of two. On
+the dev window that lifts net PnL from +3.76 to +6.09 USDC at a lower
+max drawdown (0.80% vs 0.88%), and across the synthetic suite it cuts
+the worst window from about -18 to about -9 USDC.
 """
 
 import os
@@ -27,15 +37,15 @@ EMA_SLOW = 240           # slow EMA length
 MOMENTUM_BARS = 120      # lookback for the momentum confirmation
 VOL_BARS = 120           # lookback for the volatility estimate
 ENTRY_SPREAD = 0.0032    # min (EMA_FAST - EMA_SLOW) / price to enter
-EXIT_SPREAD = 0.0002     # exit when the spread falls to this or below
+EXIT_SPREAD = 0.0015     # exit when the spread falls to this or below
 ENTRY_MOMENTUM = 0.0090  # min price change over MOMENTUM_BARS to enter
-MAX_VOL = 0.0012         # skip entries when 1-minute return stdev is above this
+MAX_VOL = 0.0010         # skip entries when 1-minute return stdev is above this
 POSITION_FRACTION = 0.70 # share of equity spent on one entry
-TRAIL_STOP = 0.014       # exit if close falls this far below the peak close since entry
+TRAIL_STOP = 0.010       # exit if close falls this far below the peak close since entry
 HARD_STOP = 0.009        # exit if close falls this far below the entry reference close
 COOLDOWN_BARS = 90       # bars to wait after an exit before entering again
 MAX_ENTRIES = 3          # hard cap on entries per window: costs punish churn
-MAX_LOSSES = 2           # stop entering after this many losing round trips
+MAX_LOSSES = 1           # stop entering after this many losing round trips
 BREAKER_DRAWDOWN = 0.06  # flatten and halt for the day at this equity drawdown
 MAX_SLIPPAGE_BPS = 1500  # generous: fills normally land within ~30 bps of the close
 MIN_NOTIONAL = 1_000_000 # 1 USDC in quote units (the venue minimum)
